@@ -1,0 +1,335 @@
+generator client {
+  provider = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x", "linux-musl"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// Enums
+// ============================================
+
+enum Role {
+  USER
+  MANAGER
+  ADMIN
+}
+
+enum Industry {
+  RETAIL
+  WHOLESALE
+  MANUFACTURING
+  SERVICES
+  FOOD_BEVERAGE
+  HEALTHCARE
+  TECHNOLOGY
+  EDUCATION
+  REAL_ESTATE
+  OTHER
+}
+
+enum CompanySize {
+  MICRO
+  SMALL
+  MEDIUM
+  LARGE
+}
+
+enum SaleChannel {
+  ONLINE
+  OFFLINE
+  BOTH
+}
+
+enum ExpenseCategory {
+  RENT
+  UTILITIES
+  SALARIES
+  MARKETING
+  SUPPLIES
+  EQUIPMENT
+  INSURANCE
+  TAXES
+  SOFTWARE
+  TRAVEL
+  MAINTENANCE
+  OTHER
+}
+
+enum RecurringPeriod {
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+enum PredictionPeriod {
+  WEEK
+  MONTH
+  QUARTER
+}
+
+enum InsightType {
+  WARNING
+  OPPORTUNITY
+  INFO
+  ALERT
+}
+
+enum InsightCategory {
+  SALES
+  EXPENSE
+  INVENTORY
+  RISK
+}
+
+enum RiskSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum RiskType {
+  SALES_DECLINE
+  CONCENTRATION
+  EXPENSE
+  CASH_FLOW
+}
+
+// ============================================
+// SMART ALERT SYSTEM ENUMS
+// ============================================
+
+enum AlertType {
+  LOW_INVENTORY
+  SALES_DROP
+  EXPENSE_SPIKE
+  PROFIT_NEGATIVE
+  CASH_FLOW_RISK
+  SEASONAL_CHANGE
+  CUSTOMER_CONCENTRATION
+  PAYMENT_OVERDUE
+  AI_ANALYSIS
+}
+
+enum AlertStatus {
+  ACTIVE
+  ACKNOWLEDGED
+  RESOLVED
+  DISMISSED
+}
+
+// ============================================
+// Models
+// ============================================
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  avatar    String?
+  role      Role     @default(USER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  companies Company[]
+
+  @@map("users")
+}
+
+model Company {
+  id                 String       @id @default(uuid())
+  userId             String
+  name               String
+  industry           Industry
+  size               CompanySize
+  currency           String       @default("USD")
+  country            String
+  businessHealthScore Decimal?    @db.Decimal(5, 2)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sales   Sale[]
+  products Product[]
+  expenses Expense[]
+  predictions Prediction[]
+  insights Insight[]
+  riskAssessments RiskAssessment[]
+  alerts   Alert[]
+
+  @@map("companies")
+  @@index([userId])
+}
+
+model Product {
+  id           String   @id @default(uuid())
+  companyId    String
+  name         String
+  sku          String?
+  barcode      String?
+  category     String?
+  costPrice    Decimal? @db.Decimal(12, 2)
+  sellingPrice Decimal  @db.Decimal(12, 2)
+  currentStock Int      @default(0)
+  minStock     Int      @default(10)
+  maxStock     Int      @default(100)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  company Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  saleItems SaleItem[]
+
+  @@map("products")
+  @@unique([companyId, sku])
+  @@index([companyId])
+}
+
+model Sale {
+  id           String      @id @default(uuid())
+  companyId    String
+  channel      SaleChannel @default(ONLINE)
+  customerName String?
+  notes        String?
+  date         DateTime    @db.Date
+  totalPrice   Decimal     @db.Decimal(12, 2)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  company   Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  items     SaleItem[]
+
+  @@map("sales")
+  @@index([companyId])
+  @@index([date])
+}
+
+// Modelo para items de venta (permite múltiples productos por venta)
+model SaleItem {
+  id         String   @id @default(uuid())
+  saleId     String
+  productId  String
+  quantity   Int
+  unitPrice  Decimal  @db.Decimal(12, 2)
+  totalPrice Decimal  @db.Decimal(12, 2)
+
+  sale    Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("sale_items")
+  @@index([saleId])
+  @@index([productId])
+}
+
+model Expense {
+  id             String          @id @default(uuid())
+  companyId      String
+  category       ExpenseCategory
+  description    String?
+  amount         Decimal         @db.Decimal(12, 2)
+  isRecurring    Boolean         @default(false)
+  recurringPeriod RecurringPeriod?
+  date           DateTime        @db.Date
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@map("expenses")
+  @@index([companyId])
+  @@index([date])
+  @@index([category])
+}
+
+model Prediction {
+  id             String           @id @default(uuid())
+  companyId      String
+  type           String
+  predictedValue Decimal          @db.Decimal(12, 2)
+  confidence     Decimal          @db.Decimal(5, 2)
+  period         PredictionPeriod
+  startDate      DateTime         @db.Date
+  endDate        DateTime         @db.Date
+  probability    Decimal?         @db.Decimal(5, 2)
+  createdAt      DateTime         @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@map("predictions")
+  @@index([companyId])
+  @@index([createdAt])
+}
+
+model Insight {
+  id            String        @id @default(uuid())
+  companyId     String
+  type          InsightType
+  category      InsightCategory
+  title         String
+  message       String
+  metric        Decimal?      @db.Decimal(12, 2)
+  previousMetric Decimal?     @db.Decimal(12, 2)
+  isRead        Boolean       @default(false)
+  createdAt     DateTime      @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@map("insights")
+  @@index([companyId])
+  @@index([isRead])
+  @@index([createdAt])
+}
+
+model RiskAssessment {
+  id            String       @id @default(uuid())
+  companyId     String
+  type          RiskType
+  severity      RiskSeverity
+  score         Decimal      @db.Decimal(5, 2)
+  description   String
+  recommendation String
+  createdAt     DateTime     @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@map("risk_assessments")
+  @@index([companyId])
+  @@index([severity])
+}
+
+// ============================================
+// SMART ALERT SYSTEM MODEL
+// ============================================
+
+model Alert {
+  id          String      @id @default(uuid())
+  companyId   String
+  type        AlertType
+  severity    RiskSeverity
+  title       String
+  message     String
+  status      AlertStatus @default(ACTIVE)
+  metric      Decimal?    @db.Decimal(12, 2)
+  threshold   Decimal?    @db.Decimal(12, 2)
+  relatedId   String?     // ID del recurso relacionado (productId, etc.)
+  relatedType String?     // Tipo: 'product', 'sale', 'expense'
+  triggeredAt DateTime    @default(now())
+  resolvedAt  DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@map("alerts")
+  @@index([companyId])
+  @@index([status])
+  @@index([severity])
+  @@index([type])
+  @@index([triggeredAt])
+}
+

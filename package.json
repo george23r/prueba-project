@@ -1,0 +1,9 @@
+{
+  "dependencies": {
+    "@prisma/client": "^5.8.1",
+    "@types/file-saver": "^2.0.7",
+    "file-saver": "^2.0.5",
+    "jspdf": "^4.2.0",
+    "xlsx": "^0.18.5"
+  }
+}
