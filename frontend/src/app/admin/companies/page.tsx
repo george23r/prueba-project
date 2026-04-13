@@ -49,6 +49,8 @@ export default function AdminCompaniesPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [isEditing, setIsEditing] = useState(false);
   const [editForm, setEditForm] = useState<any>({});
+  const [priorityFilter, setPriorityFilter] = useState<'ALL' | 'CRITICAL' | 'MEDIUM' | 'NORMAL'>('ALL');
+  const [sizeFilter, setSizeFilter] = useState<'ALL' | 'MICRO' | 'SMALL' | 'MEDIUM' | 'LARGE'>('ALL');
 
   useEffect(() => {
     if (!isHydrated) return;
@@ -130,12 +132,51 @@ export default function AdminCompaniesPage() {
     router.push('/login');
   };
 
-  // Filter companies by search
-  const filteredCompanies = companies.filter(company => 
-    company.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    company.user?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    company.user?.email?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const getPriority = (company: any): 'CRITICAL' | 'MEDIUM' | 'NORMAL' => {
+    const health = Number(company?.businessHealthScore ?? 0);
+    const alerts = Number(company?._count?.alerts ?? 0);
+
+    if (health < 40 || alerts >= 5) return 'CRITICAL';
+    if (health < 70 || alerts >= 2) return 'MEDIUM';
+    return 'NORMAL';
+  };
+
+  const getPriorityStyles = (priority: 'CRITICAL' | 'MEDIUM' | 'NORMAL') => {
+    if (priority === 'CRITICAL') return 'bg-red-100 text-red-700 border border-red-200';
+    if (priority === 'MEDIUM') return 'bg-yellow-100 text-yellow-700 border border-yellow-200';
+    return 'bg-green-100 text-green-700 border border-green-200';
+  };
+
+  const maintenanceMetrics = {
+    total: companies.length,
+    lowHealth: companies.filter((c) => Number(c?.businessHealthScore ?? 0) < 40).length,
+    withActiveAlerts: companies.filter((c) => Number(c?._count?.alerts ?? 0) > 0).length,
+    healthy: companies.filter((c) => Number(c?.businessHealthScore ?? 0) >= 70).length,
+  };
+
+  const companiesNeedingAttention = [...companies]
+    .filter((c) => getPriority(c) !== 'NORMAL')
+    .sort((a, b) => {
+      const pa = getPriority(a);
+      const pb = getPriority(b);
+      const pRank = { CRITICAL: 0, MEDIUM: 1, NORMAL: 2 };
+      if (pRank[pa] !== pRank[pb]) return pRank[pa] - pRank[pb];
+      return Number(a?.businessHealthScore ?? 0) - Number(b?.businessHealthScore ?? 0);
+    })
+    .slice(0, 5);
+
+  // Filter companies by search + maintenance filters
+  const filteredCompanies = companies.filter(company => {
+    const matchesSearch =
+      company.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      company.user?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      company.user?.email?.toLowerCase().includes(searchTerm.toLowerCase());
+
+    const matchesPriority = priorityFilter === 'ALL' || getPriority(company) === priorityFilter;
+    const matchesSize = sizeFilter === 'ALL' || company.size === sizeFilter;
+
+    return matchesSearch && matchesPriority && matchesSize;
+  });
 
   // Mostrar spinner mientras se hidrata el store
   if (!isHydrated) {
@@ -241,6 +282,55 @@ export default function AdminCompaniesPage() {
         </header>
 
         <div className="p-6">
+          {!isLoading && (
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+              <div className="bg-white rounded-xl shadow-sm border p-4">
+                <p className="text-sm text-gray-500">Total empresas</p>
+                <p className="text-2xl font-bold text-gray-900">{maintenanceMetrics.total}</p>
+              </div>
+              <div className="bg-white rounded-xl shadow-sm border p-4">
+                <p className="text-sm text-gray-500">Salud baja ({'<' } 40%)</p>
+                <p className="text-2xl font-bold text-red-600">{maintenanceMetrics.lowHealth}</p>
+              </div>
+              <div className="bg-white rounded-xl shadow-sm border p-4">
+                <p className="text-sm text-gray-500">Con alertas activas</p>
+                <p className="text-2xl font-bold text-orange-600">{maintenanceMetrics.withActiveAlerts}</p>
+              </div>
+              <div className="bg-white rounded-xl shadow-sm border p-4">
+                <p className="text-sm text-gray-500">Saludables ({'>='}70%)</p>
+                <p className="text-2xl font-bold text-green-600">{maintenanceMetrics.healthy}</p>
+              </div>
+            </div>
+          )}
+
+          {!isLoading && companiesNeedingAttention.length > 0 && (
+            <div className="bg-white rounded-xl shadow-sm border p-4 mb-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-3">Empresas que requieren atención</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                {companiesNeedingAttention.map((company) => {
+                  const priority = getPriority(company);
+                  return (
+                    <button
+                      key={company.id}
+                      onClick={() => handleViewCompany(company)}
+                      className="text-left p-3 rounded-lg border hover:bg-gray-50 transition-colors"
+                    >
+                      <div className="flex items-center justify-between">
+                        <p className="font-medium text-gray-900 truncate pr-2">{company.name}</p>
+                        <span className={`px-2 py-1 text-xs rounded-full ${getPriorityStyles(priority)}`}>
+                          {priority === 'CRITICAL' ? 'Crítica' : priority === 'MEDIUM' ? 'Media' : 'Normal'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-gray-500 mt-1">
+                        Salud: {Number(company?.businessHealthScore ?? 0)}% • Alertas: {Number(company?._count?.alerts ?? 0)}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {isLoading ? (
             <div className="flex items-center justify-center h-64">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
@@ -254,7 +344,7 @@ export default function AdminCompaniesPage() {
                 </div>
                 
                 {/* Search */}
-                <div className="relative mb-4">
+                <div className="relative mb-3">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
                   <input
                     type="text"
@@ -263,6 +353,31 @@ export default function AdminCompaniesPage() {
                     onChange={(e) => setSearchTerm(e.target.value)}
                     className="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50"
                   />
+                </div>
+
+                {/* Maintenance Filters */}
+                <div className="grid grid-cols-2 gap-2 mb-4">
+                  <select
+                    value={priorityFilter}
+                    onChange={(e) => setPriorityFilter(e.target.value as any)}
+                    className="px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                  >
+                    <option value="ALL">Prioridad: Todas</option>
+                    <option value="CRITICAL">Crítica</option>
+                    <option value="MEDIUM">Media</option>
+                    <option value="NORMAL">Normal</option>
+                  </select>
+                  <select
+                    value={sizeFilter}
+                    onChange={(e) => setSizeFilter(e.target.value as any)}
+                    className="px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                  >
+                    <option value="ALL">Tamaño: Todos</option>
+                    <option value="MICRO">Micro</option>
+                    <option value="SMALL">Pequeña</option>
+                    <option value="MEDIUM">Mediana</option>
+                    <option value="LARGE">Grande</option>
+                  </select>
                 </div>
 
                 {/* Companies List */}
@@ -304,6 +419,13 @@ export default function AdminCompaniesPage() {
                           <span>{company._count?.sales || 0} ventas</span>
                           <span>•</span>
                           <span>{company._count?.products || 0} productos</span>
+                          <span>•</span>
+                          <span>{company._count?.alerts || 0} alertas</span>
+                        </div>
+                        <div className="mt-2">
+                          <span className={`px-2 py-1 text-xs rounded-full ${getPriorityStyles(getPriority(company))}`}>
+                            Prioridad {getPriority(company) === 'CRITICAL' ? 'Crítica' : getPriority(company) === 'MEDIUM' ? 'Media' : 'Normal'}
+                          </span>
                         </div>
                       </div>
                     ))

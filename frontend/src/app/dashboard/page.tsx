@@ -33,6 +33,13 @@ export default function DashboardPage() {
     loadData();
   }, [isAuthenticated, router, isHydrated]);
 
+  // Redirect admin without company to admin panel
+  useEffect(() => {
+    if (isHydrated && isAuthenticated && !currentCompany && user?.role === 'ADMIN') {
+      router.push('/admin/companies');
+    }
+  }, [isHydrated, isAuthenticated, currentCompany, user?.role, router]);
+
   useEffect(() => {
     if (currentCompany) {
       loadDashboardData();
@@ -99,6 +106,14 @@ export default function DashboardPage() {
   }
 
   if (!currentCompany) {
+    if (user?.role === 'ADMIN') {
+      return (
+        <div className="min-h-screen flex items-center justify-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+        </div>
+      );
+    }
+
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">

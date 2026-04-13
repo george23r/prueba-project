@@ -10,7 +10,7 @@ import {
   Brain, BarChart3, TrendingUp, DollarSign, ShoppingCart,
   AlertTriangle, Package, Settings, LogOut, Menu, X, RefreshCw,
   ArrowUpRight, ArrowDownRight, Activity, Shield, AlertCircle,
-  CheckCircle, Info, Sparkles, MessageCircle, Send
+  CheckCircle, Info, Sparkles, MessageCircle, Send, Building2
 } from 'lucide-react';
 
 interface RiskAssessment {
@@ -172,7 +172,34 @@ export default function RisksPage() {
     );
   }
 
+  const navItems = [
+    { id: 'admin', label: 'Admin', icon: Building2, href: '/admin/companies', roles: ['ADMIN'] },
+    { id: 'overview', label: 'Resumen', icon: BarChart3, href: '/dashboard' },
+    { id: 'products', label: 'Inventario', icon: Package, href: '/products' },
+    { id: 'sales', label: 'Ventas', icon: ShoppingCart, href: '/sales' },
+    { id: 'expenses', label: 'Gastos', icon: DollarSign, href: '/expenses' },
+    { id: 'analytics', label: 'Analisis', icon: TrendingUp, href: '/analytics' },
+    { id: 'predictions', label: 'Predicciones', icon: Brain, href: '/predictions' },
+    { id: 'risks', label: 'Riesgos', icon: AlertTriangle, href: '/risks' },
+  ];
+
+  const filteredNavItems = navItems.filter(item => {
+    if (!(item as any).roles) return true;
+    return (item as any).roles.includes(user?.role || '');
+  });
+
   if (!currentCompany) {
+    if (user?.role === 'ADMIN') {
+      if (typeof window !== 'undefined') {
+        router.push('/admin/companies');
+      }
+      return (
+        <div className="min-h-screen flex items-center justify-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+        </div>
+      );
+    }
+
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
@@ -185,16 +212,6 @@ export default function RisksPage() {
       </div>
     );
   }
-
-  const navItems = [
-    { id: 'overview', label: 'Resumen', icon: BarChart3, href: '/dashboard' },
-    { id: 'products', label: 'Inventario', icon: Package, href: '/products' },
-    { id: 'sales', label: 'Ventas', icon: ShoppingCart, href: '/sales' },
-    { id: 'expenses', label: 'Gastos', icon: DollarSign, href: '/expenses' },
-    { id: 'analytics', label: 'Analisis', icon: TrendingUp, href: '/analytics' },
-    { id: 'predictions', label: 'Predicciones', icon: Brain, href: '/predictions' },
-    { id: 'risks', label: 'Riesgos', icon: AlertTriangle, href: '/risks' },
-  ];
 
   return (
     <div className="min-h-screen bg-gray-50 flex">
@@ -213,7 +230,7 @@ export default function RisksPage() {
         </div>
 
         <nav className="p-4 space-y-2">
-          {navItems.map((item) => (
+          {filteredNavItems.map((item) => (
             <Link
               key={item.id}
               href={item.href}

@@ -25,7 +25,11 @@ export default function LoginPage() {
     try {
       const { accessToken, user } = await api.login(identifier, password);
       setAuth(user, accessToken);
-      router.push('/dashboard');
+      if (user.role === 'ADMIN') {
+        router.push('/admin/companies');
+      } else {
+        router.push('/dashboard');
+      }
     } catch (err: any) {
       setError(err.message || 'Error al iniciar sesión');
     } finally {

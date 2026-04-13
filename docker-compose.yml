@@ -1,4 +1,4 @@
-version: '3.8'
+
 
 services:
   # PostgreSQL Database
@@ -37,6 +37,8 @@ services:
 
   # Backend API
   backend:
+    env_file:
+      - backend/.env
     build:
       context: ./backend
       dockerfile: Dockerfile

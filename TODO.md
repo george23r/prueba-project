@@ -1,31 +1,14 @@
-# TODO - Fix AI Insights Issues
+# TODO - Fix CORS y Favicon (SmartBiz)
 
-## Plan de corrección
+## Estado: 🚀 Iniciando
 
-### 1. Backend - analytics.service.ts
-- [x] Modificar `generateInsights` para limpiar insights existentes antes de crear nuevos
-- [x] Agregar método `deleteInsight` para eliminar un insight específico
-- [x] Agregar método `deleteAllInsights` para eliminar todos los insights de una empresa
+### Pasos del plan:
+- [x] **Explorar archivos** (search_files, read_file completado)
+- [x] **Crear plan** (Aprobado)
+- [x] **Paso 1**: Editar `backend/src/main.ts` (CORS) ← SIGUIENTE
+- [ ] **Paso 2**: Crear `frontend/public/favicon.ico`
+- [ ] **Paso 3**: Reiniciar servicios y probar login
+- [ ] **Verificar**: http://localhost:3001/login funciona sin CORS error
 
-### 2. Backend - analytics.controller.ts
-- [x] Agregar endpoint DELETE para eliminar un insight específico
-- [x] Agregar endpoint DELETE para eliminar todos los insights
-
-### 3. Frontend - api.ts
-- [x] Agregar método `deleteInsight`
-- [x] Agregar método `deleteAllInsights`
-
-### 4. Frontend - analytics/page.tsx
-- [x] Agregar botón para eliminar insights individuales
-- [x] Agregar botón para eliminar todos los insights
-- [x] Corregir actualización de estado sin necesidad de recargar
-
----
-
-## Progreso
-
-### Completado:
-- Análisis del problema
-- Implementación de cambios en backend
-- Implementación de cambios en frontend
+**Pendiente**: 3/4 pasos
 

@@ -15,6 +15,10 @@ import { RisksModule } from './risks/risks.module';
 import { AiAgentModule } from './ai-agent/ai-agent.module';
 import { AlertsModule } from './alerts/alerts.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { StripeModule } from './stripe/stripe.module';
+import { ThrottlerConfigModule } from './common/throttler.module';
+import { EmailModule } from './common/email.module';
+import { AuditLogModule } from './common/audit-log.module';
 
 @Module({
   imports: [
@@ -26,6 +30,11 @@ import { PrismaModule } from './prisma/prisma.module';
     
     // Database
     PrismaModule,
+    
+    // Security & Monitoring
+    ThrottlerConfigModule,
+    EmailModule,
+    AuditLogModule,
     
     // Auth
     AuthModule,
@@ -49,6 +58,7 @@ import { PrismaModule } from './prisma/prisma.module';
     
     // Smart Alerts
     AlertsModule,
+    StripeModule,
   ],
   providers: [],
 })

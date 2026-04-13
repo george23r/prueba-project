@@ -11,7 +11,7 @@ import {
   Trash2, Edit, X, Calendar, Filter,
   FileText, FileSpreadsheet, TrendingUp, TrendingDown,
   AlertTriangle, RefreshCw, Menu, Brain,
-  BarChart3, ShoppingCart, Package, Settings, LogOut
+  BarChart3, ShoppingCart, Package, Settings, LogOut, Building2
 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import * as XLSX from 'xlsx-js-style';
@@ -141,6 +141,7 @@ export default function ExpensesPage() {
 
   // Navigation items
   const navItems = [
+    { id: 'admin', label: 'Admin', icon: Building2, href: '/admin/companies', roles: ['ADMIN'] },
     { id: 'overview', label: 'Resumen', icon: BarChart3, href: '/dashboard' },
     { id: 'products', label: 'Inventario', icon: Package, href: '/products' },
     { id: 'sales', label: 'Ventas', icon: ShoppingCart, href: '/sales' },
@@ -149,6 +150,11 @@ export default function ExpensesPage() {
     { id: 'predictions', label: 'Predicciones', icon: Brain, href: '/predictions' },
     { id: 'risks', label: 'Riesgos', icon: AlertTriangle, href: '/risks' },
   ];
+
+  const filteredNavItems = navItems.filter(item => {
+    if (!(item as any).roles) return true;
+    return (item as any).roles.includes(user?.role || '');
+  });
 
   const handleLogout = () => {
     useAuthStore.getState().logout();
@@ -648,6 +654,17 @@ export default function ExpensesPage() {
   }
 
   if (!currentCompany) {
+    if (user?.role === 'ADMIN') {
+      if (typeof window !== 'undefined') {
+        router.push('/admin/companies');
+      }
+      return (
+        <div className="min-h-screen flex items-center justify-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+        </div>
+      );
+    }
+
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
@@ -678,7 +695,7 @@ export default function ExpensesPage() {
         </div>
 
         <nav className="p-4 space-y-2">
-          {navItems.map((item) => (
+          {filteredNavItems.map((item) => (
             <Link
               key={item.id}
               href={item.href}

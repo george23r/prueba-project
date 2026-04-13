@@ -10,7 +10,7 @@ import {
   Package, Plus, Search, Download, Upload,
   Trash2, Edit, X, AlertTriangle, Box, Layers,
   FileText, FileSpreadsheet, Brain, Settings, LogOut, Menu,
-  BarChart3, TrendingUp, ShoppingCart, DollarSign
+  BarChart3, TrendingUp, ShoppingCart, DollarSign, Building2
 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import * as XLSX from 'xlsx-js-style';
@@ -98,6 +98,7 @@ export default function ProductsPage() {
   });
 
   const navItems = [
+    { id: 'admin', label: 'Admin', icon: Building2, href: '/admin/companies', roles: ['ADMIN'] },
     { id: 'overview', label: 'Resumen', icon: BarChart3, href: '/dashboard' },
     { id: 'products', label: 'Inventario', icon: Package, href: '/products' },
     { id: 'sales', label: 'Ventas', icon: ShoppingCart, href: '/sales' },
@@ -106,6 +107,11 @@ export default function ProductsPage() {
     { id: 'predictions', label: 'Predicciones', icon: Brain, href: '/predictions' },
     { id: 'risks', label: 'Riesgos', icon: AlertTriangle, href: '/risks' },
   ];
+
+  const filteredNavItems = navItems.filter(item => {
+    if (!(item as any).roles) return true;
+    return (item as any).roles.includes(user?.role || '');
+  });
 
   const handleLogout = () => {
     logout();
@@ -649,6 +655,17 @@ export default function ProductsPage() {
   };
 
   if (!currentCompany) {
+    if (user?.role === 'ADMIN') {
+      if (typeof window !== 'undefined') {
+        router.push('/admin/companies');
+      }
+      return (
+        <div className="min-h-screen flex items-center justify-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+        </div>
+      );
+    }
+
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
@@ -679,7 +696,7 @@ export default function ProductsPage() {
         </div>
 
         <nav className="p-4 space-y-2">
-          {navItems.map((item) => (
+          {filteredNavItems.map((item) => (
             <Link
               key={item.id}
               href={item.href}

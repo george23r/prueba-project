@@ -2,6 +2,23 @@
 
 SmartBiz es una plataforma SaaS diseñada para ayudar a empresas pequenas y medianas a analizar sus ventas, predecir demanda, optimizar inventario, detectar gastos innecesarios y evaluar riesgos del negocio usando inteligencia artificial.
 
+## Vistas de la Plataforma
+
+### Inicio
+
+![Inicio SmartBiz](docs/images/Inicio-preview.png)
+
+### Login
+
+![Login SmartBiz](docs/images/Login-preview.png)
+
+### Dashboard
+
+![Dashboard SmartBiz](docs/images/analisis-preview.png)
+
+
+> Nota: estas son previews para el README. Puedes reemplazarlas por capturas reales manteniendo los mismos nombres de archivo en `docs/images/`.
+
 ## Caracteristicas Principales
 
 - **Gestion de Empresas**: Registro y administracion de negocios
@@ -234,5 +251,4 @@ MIT License - consulta el archivo LICENSE para mas detalles.
 - Email: contacto@smartbiz.app
 
 ---
-# prueba-projec
 # prueba-project

@@ -18,6 +18,63 @@ enum Role {
   ADMIN
 }
 
+enum AuditAction {
+  // Auth
+  USER_REGISTERED
+  USER_LOGIN
+  USER_LOGOUT
+  USER_PASSWORD_RESET_REQUESTED
+  USER_PASSWORD_RESET_COMPLETED
+  USER_EMAIL_VERIFIED
+  
+  // Company
+  COMPANY_CREATED
+  COMPANY_UPDATED
+  COMPANY_DELETED
+  
+  // Products
+  PRODUCT_CREATED
+  PRODUCT_UPDATED
+  PRODUCT_DELETED
+  
+  // Sales
+  SALE_CREATED
+  SALE_UPDATED
+  SALE_DELETED
+  
+  // Expenses
+  EXPENSE_CREATED
+  EXPENSE_UPDATED
+  EXPENSE_DELETED
+  
+  // Subscription
+  SUBSCRIPTION_CREATED
+  SUBSCRIPTION_UPDATED
+  SUBSCRIPTION_CANCELED
+  SUBSCRIPTION_RENEWED
+  
+  // Admin actions
+  ADMIN_USER_ROLE_CHANGED
+  ADMIN_COMPANY_ACTIVATED
+  ADMIN_COMPANY_DEACTIVATED
+}
+
+enum SubscriptionPlan {
+  FREE
+  PRO
+  BUSINESS
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  TRIALING
+  PAST_DUE
+  CANCELED
+  INCOMPLETE
+  INCOMPLETE_EXPIRED
+  UNPAID
+}
+
 enum Industry {
   RETAIL
   WHOLESALE
@@ -124,22 +181,86 @@ enum AlertStatus {
 }
 
 // ============================================
+// Audit Log
+// ============================================
+
+model AuditLog {
+  id         String     @id @default(uuid())
+  userId     String?
+  action     AuditAction
+  entityType String?
+  entityId   String?
+  metadata   String?    // JSON string
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime   @default(now())
+
+  @@index([userId])
+  @@index([action])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+
+  @@map("audit_logs")
+}
+
+// ============================================
 // Models
 // ============================================
 
 model User {
-  id        String   @id @default(uuid())
-  email     String   @unique
-  password  String
-  name      String
-  avatar    String?
-  role      Role     @default(USER)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id               String   @id @default(uuid())
+  email            String   @unique
+  password         String
+  name             String
+  avatar           String?
+  role             Role     @default(USER)
+  stripeCustomerId String?  @unique
+  
+  // Email verification
+  emailVerified    Boolean  @default(false)
+  emailVerificationToken String?  @unique
+  
+  // Password reset
+  passwordResetToken         String?  @unique
+  passwordResetTokenExpiry   DateTime?
+  
+  // Security
+  failedLoginAttempts Int       @default(0)
+  lockoutEnd          DateTime?
+  
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
-  companies Company[]
+  companies    Company[]
+  subscription Subscription?
 
   @@map("users")
+}
+
+model Subscription {
+  id                   String             @id @default(uuid())
+  userId               String             @unique
+  stripeSubscriptionId String?            @unique
+  stripeCustomerId     String?
+  stripePriceId        String?
+  plan                 SubscriptionPlan   @default(FREE)
+  status               SubscriptionStatus @default(ACTIVE)
+  currentPeriodStart   DateTime?
+  currentPeriodEnd     DateTime?
+  cancelAtPeriodEnd    Boolean            @default(false)
+  canceledAt           DateTime?
+  trialStart           DateTime?
+  trialEnd             DateTime?
+  gracePeriodEnd       DateTime?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("subscriptions")
+  @@index([stripeSubscriptionId])
+  @@index([stripeCustomerId])
+  @@index([status])
 }
 
 model Company {
