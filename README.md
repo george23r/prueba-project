@@ -17,7 +17,6 @@ SmartBiz es una plataforma SaaS diseñada para ayudar a empresas pequenas y medi
 ![Dashboard SmartBiz](docs/images/analisis-preview.png)
 
 
-> Nota: estas son previews para el README. Puedes reemplazarlas por capturas reales manteniendo los mismos nombres de archivo en `docs/images/`.
 
 ## Caracteristicas Principales
 
